@@ -9,6 +9,7 @@ code_dir <- publication_path("PROJECT_ROOT", "code", "10_sensitivity", "environm
 suppressPackageStartupMessages({library(biomod2);library(terra)})
 a=publication_path('ENV_ONLY_ROOT')
 source(file.path(code_dir,'model_helpers.R'))
+source(file.path(project, 'code', '04_sdm', 'sdm_predictors.R'))
 args=commandArgs(TRUE);stopifnot(length(args)==2);taxon=args[1];variant=args[2]
 x=read.delim(file.path(a,'sensitivity_inventory.tsv'),quote='',check.names=FALSE,stringsAsFactors=FALSE);r=x[x$accepted_taxon==taxon,,drop=FALSE];stopifnot(nrow(r)==1,r$scope=='814_FINAL_ANALYSIS')
 pre=read.csv(file.path(a,'static_preflight_814.csv'));stopifnot(nrow(pre)==814,all(pre$static_pass),setequal(pre$accepted_taxon,x$accepted_taxon))
@@ -21,6 +22,11 @@ policies=jsonlite::fromJSON(file.path(a,'frozen_route_policies.json'),simplifyVe
 root=if(variant=='CLEAN_FULL')r$clean_full_output_root else r$output_root
 stopifnot(nzchar(root),startsWith(root,paste0(a,'/production_v2/')),!grepl('\\.(rds|tif)$',root))
 if(file.exists(file.path(root,'VALIDATED.rds')))stop('Already validated: reuse; no overwrite')
+# Preserve the paired design. Stop before creating a lock for incompatible inputs.
+o=load_saved(r$baseline_model_path)
+p=o@expl.var.names;h=strsplit(r$human_exclusion_set,';',fixed=TRUE)[[1]]
+e=predictor_subset(p,h,variant);excluded=setdiff(p,e)
+check_sdm_predictors(e)
 dir.create(root,recursive=TRUE,showWarnings=FALSE)
 lock=file.path(root,'ACTIVE_OWNER');if(!dir.create(lock,showWarnings=FALSE))stop('Duplicate owner: reconcile lock against Slurm before retry')
 writeLines(c(taxon,variant,Sys.getenv('SLURM_JOB_ID'),as.character(Sys.time())),file.path(lock,'owner.txt'))
@@ -28,9 +34,8 @@ writeLines(c(taxon,variant,Sys.getenv('SLURM_JOB_ID'),as.character(Sys.time())),
 setwd(root);dir.create('tmp',showWarnings=FALSE);terraOptions(tempdir=file.path(root,'tmp'),memfrac=.5,memmax=40,todisk=TRUE,threads=1,progress=0)
 stage_times=if(file.exists('stage_times.json'))jsonlite::fromJSON('stage_times.json') else list(e2e_started=as.numeric(Sys.time()))
 mark_stage=function(stage){if(is.null(stage_times[[stage]])){stage_times[[stage]]<<-as.numeric(Sys.time());jsonlite::write_json(stage_times,'stage_times.json',auto_unbox=TRUE,pretty=TRUE)}}
-o=load_saved(r$baseline_model_path);f=load_saved(r$formatted_input_path);cv=load_saved(r$calibration_path)
+f=load_saved(r$formatted_input_path);cv=load_saved(r$calibration_path)
 opt=if(r$model_options_path=='IN_MODEL_OBJECT')o@models.options@val else load_saved(r$model_options_path)
-p=o@expl.var.names;h=strsplit(r$human_exclusion_set,';',fixed=TRUE)[[1]];e=predictor_subset(p,h,variant);excluded=setdiff(p,e)
 before=list(taxon=taxon,variant=variant,predictors=e,coord=f@coord,response=f@data.species,PA=if('PA.table'%in%slotNames(f))f@PA.table else NULL,cv=cv,baseline=r$baseline_model_path)
 if(file.exists('design_before.rds'))stopifnot(identical(before,readRDS('design_before.rds')))else saveRDS(before,'design_before.rds')
 f@data.env.var=f@data.env.var[,e,drop=FALSE]

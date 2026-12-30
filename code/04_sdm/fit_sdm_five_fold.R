@@ -12,6 +12,7 @@ if (length(preparation_args) > 0 && preparation_args[1] == "--prepare-pa") {
   quit(save = "no", status = 0)
 }
 source(file.path(Sys.getenv("INVASIONSDM_PROJECT_ROOT", "."), "config", "bootstrap.R"))
+source(file.path(project, "code", "04_sdm", "sdm_predictors.R"))
 # ============================================================================
 # 1000 records and EMmean only
 # ============================================================================
@@ -34,9 +35,10 @@ library(spThin)
 # Configuration and Setup
 # ============================================================================
 
-# Main configuration
+# Occurrences remain shared. Keep caches and outputs separate from earlier fits.
+work_root <- normalizePath(publication_path("WORK_ROOT"), mustWork = TRUE)
 config <- list(
-  base_dir = publication_path("WORK_ROOT"),
+  base_dir = file.path(work_root, "no_reclamation", "five_fold"),
   save_intermediate = TRUE,
   cleanup_temp = TRUE
 )
@@ -44,7 +46,6 @@ config <- list(
 # Create directory structure
 setup_directories <- function(base_dir) {
   dirs <- c(
-    "data/species_occ",
     "data/species_formatted",      # Individual species biomod2 data
     "data/environmental",          # Environmental variables
     "results/individual_models",   # Individual model results
@@ -75,7 +76,7 @@ if (!file.exists(full_stack_path)) {
 
 # Load and validate environmental data
 full_stack <- tryCatch({
-  terra::rast(full_stack_path)
+  sdm_predictors(terra::rast(full_stack_path))
 }, error = function(e) {
   stop("Failed to load environmental data: ", e$message)
 })
@@ -85,7 +86,7 @@ if (is.null(full_stack) || terra::nlyr(full_stack) == 0) {
   stop("Environmental raster stack is empty or invalid")
 }
 
-base_dir <- publication_path("WORK_ROOT")
+base_dir <- config$base_dir
 
 # Set up the batch id
 args <- commandArgs(trailingOnly = TRUE)
@@ -281,7 +282,7 @@ process_environmental_vars <- function(species_name, resp_xy, full_stack, base_d
   env_df <- as.data.frame(env_vals)[, -1, drop = FALSE]  # Remove ID column
 
   # Priority variables
-  priority_vars <- c("reclamation_raster", "VIIRS_2023_2.5min", "GDP2020_2.5min",
+  priority_vars <- c("VIIRS_2023_2.5min", "GDP2020_2.5min",
                      "BUILT_S_E2025_2.5min", "Pop2020_2.5min")
 
   # Variable selection process
@@ -437,7 +438,7 @@ for (i in seq_along(current_species)) {
 
     # Step 1: Load species data
     clean_name <- gsub("[^A-Za-z0-9_]", "_", species_name)
-    species_file <- file.path(publication_path("WORK_ROOT", "data/species_occ"), clean_name, paste0(clean_name, "_occurrences.csv"))
+    species_file <- file.path(work_root, "data/species_occ", clean_name, paste0(clean_name, "_occurrences.csv"))
 
     if (!file.exists(species_file)) {
       stop("Species file not found: ", species_file)
@@ -478,6 +479,8 @@ for (i in seq_along(current_species)) {
     # Step 3: Process environmental variables
     env_stack_final <- process_environmental_vars(species_name, resp_xy, full_stack, base_dir, log_msg)
 
+    check_sdm_predictors(names(env_stack_final))
+
     # Step 4: Format data for BIOMOD2
     log_msg("Formatting data for BIOMOD2 for", species_name)
     formatted_data <- tryCatch({
@@ -503,6 +506,7 @@ for (i in seq_along(current_species)) {
     }
 
     # Save formatted data
+    check_sdm_predictors(colnames(formatted_data@data.env.var))
     formatted_file <- file.path(base_dir, 'data/species_formatted', paste0(species_name, "_formatted.rds"))
     saveRDS(formatted_data, formatted_file)
     log_msg("Data formatted and saved for", species_name)

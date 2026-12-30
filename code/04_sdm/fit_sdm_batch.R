@@ -13,6 +13,7 @@ if (length(preparation_args) > 0 && preparation_args[1] == "--prepare-pa") {
 }
 
 source(file.path(Sys.getenv("INVASIONSDM_PROJECT_ROOT", "."), "config", "bootstrap.R"))
+source(file.path(project, "code", "04_sdm", "sdm_predictors.R"))
 # ============================================================================
 # Batch Species Distribution Modeling for 800+ Species
 # Optimized for High Performance Computing
@@ -37,9 +38,10 @@ library(ENMeval)
 # Configuration and Setup
 # ============================================================================
 
-# Main configuration
+# Occurrences remain shared. Keep caches and outputs separate from earlier fits.
+work_root <- normalizePath(publication_path("WORK_ROOT"), mustWork = TRUE)
 config <- list(
-  base_dir = publication_path("WORK_ROOT"),
+  base_dir = file.path(work_root, "no_reclamation", "batch"),
   save_intermediate = TRUE,
   cleanup_temp = TRUE
 )
@@ -47,7 +49,6 @@ config <- list(
 # Create directory structure
 setup_directories <- function(base_dir) {
   dirs <- c(
-    "data/species_occ",
     "data/species_formatted",      # Individual species biomod2 data
     "data/environmental",          # Environmental variables
     "results/individual_models",   # Individual model results
@@ -55,7 +56,12 @@ setup_directories <- function(base_dir) {
     "results/projections",         # Projection results
     "results/evaluations",         # Evaluation summaries
     "logs",                        # Log files
-    "temp"                         # Temporary files
+    "temp",                        # Temporary files
+    "models",
+    "results/variable/correlation",
+    "results/variable/select",
+    "results/evaluations/comprehensive",
+    "results/evaluations/importance"
   )
 
    for (dir in dirs) {
@@ -64,8 +70,8 @@ setup_directories <- function(base_dir) {
 
   return(file.path(base_dir, dirs))
 }
-full_stack <- terra::rast( publication_path("PREDICTOR_STACK"))
-base_dir = publication_path("WORK_ROOT")
+predictor_stack <- sdm_predictors(terra::rast(publication_path("PREDICTOR_STACK")))
+base_dir <- config$base_dir
 # set up the batch id
 args <- commandArgs(trailingOnly = TRUE)
 batch_id <- as.numeric(args[1])
@@ -123,8 +129,8 @@ log_status <- function(batch_id, species_name, step, status, message) {
 
 
 # Initialize
- dirs <- setup_directories(config$base_dir)
- log_msg <- setup_logging(dirs[8])  # logs directory
+setup_directories(base_dir)
+log_msg <- setup_logging(file.path(base_dir, "logs"))
 
 # ============================================================================
 # Species List Management
@@ -137,7 +143,7 @@ current_species <- species_list[start_idx:end_idx]
 log_msg("Batch", batch_id, "Species index range:", start_idx, "to", end_idx, "\n")
 log_msg("Species in this batch:", paste(current_species, collapse = ", "), "\n")
 
-setwd(publication_path("WORK_ROOT", "models"))
+setwd(file.path(base_dir, "models"))
 
 
 
@@ -266,8 +272,7 @@ tryCatch({
   # Clean species name (remove/replace unsafe characters for file paths)
   clean_name <- gsub("[^A-Za-z0-9_]", "_", species_name)
    # Build full path to CSV file
-  species_file <- file.path(base_dir,'data/species_occ', clean_name, paste0(clean_name, "_occurrences.csv"))
-  output_directory <- publication_path("WORK_ROOT", "models")
+  species_file <- file.path(work_root,'data/species_occ', clean_name, paste0(clean_name, "_occurrences.csv"))
    species_data <- tryCatch({
       read.csv(species_file)
     }, error = function(e) {
@@ -294,10 +299,13 @@ env_final_path <- file.path(base_dir,"data/environmental", paste0(species_name, 
 if (file.exists(env_final_path)) {
   log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - env stacks already exist. Skipping selecting."))
   env_stack_final <- readRDS(env_final_path)
+  check_sdm_predictors(names(env_stack_final))
 } else {
   log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - Training individual models..."))
 
 
+# Start each species from the same eligible layers before filtering.
+full_stack <- predictor_stack
 n_pseudo <- 1000
 pseudo_absence <- spatSample(full_stack[[1]], size = n_pseudo, method = "random", na.rm = TRUE, xy = TRUE)
 colnames(pseudo_absence) <- c("x", "y")
@@ -312,7 +320,7 @@ all_points <- rbind(
 log_msg(paste0("Batch ", batch_id, ": Species ", species_name,"Extracting environmental values at presence + pseudo-absence points..."))
 env_vals <- terra::extract(full_stack, all_points[, c("x", "y")])
 env_df   <- as.data.frame(env_vals)[, -1]    # drop ID column
-priority_vars <- c("reclamation_raster", "VIIRS_2023_2.5min","GDP2020_2.5min", "BUILT_S_E2025_2.5min", "Pop2020_2.5min")
+priority_vars <- c("VIIRS_2023_2.5min","GDP2020_2.5min", "BUILT_S_E2025_2.5min", "Pop2020_2.5min")
 orig_vars   <- names(full_stack)
 # Pre‐processing to remove any zero‐variance (constant) predictors before correlation
 ## ---------------------------------------------------------------------------
@@ -440,10 +448,8 @@ write.csv(var_status, file = summary_path, row.names = FALSE)
 log_msg(paste0("Batch ", batch_id, ": Species ", species_name, paste("Saved variable selection summary to", summary_path)))
 
 saveRDS(env_stack_final, file.path(base_dir,'data/environmental', paste0(species_name, "_env_stack_final.rds")))
-}
-
-
 rm(env_vals,env_df,all_points)
+}
 
 #####filter NA layer
 
@@ -457,6 +463,7 @@ if (is.null(filter_result)) {
 
 # Update env_stack_final and resp_xy after removing NA values.
 env_stack_final <- filter_result$env_stack
+check_sdm_predictors(names(env_stack_final))
 
 #####check formatted data if exist
 
@@ -531,7 +538,7 @@ formatted_data <- tryCatch({
 })}
 
 # # ──────────────────────────────────────────────────────────────────────────────
-# # 5. Modelling!!!
+check_sdm_predictors(colnames(formatted_data@data.env.var))
 # # ──────────────────────────────────────────────────────────────────────────────
 
 log_msg(paste0("Batch ", batch_id, ": Species ", species_name,"Step 5: Setting up modeling options with default parameters"))
@@ -569,6 +576,7 @@ individual_models <- tryCatch({
   if (file.exists(individual_model_path)) {
     log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - Individual models already exist. Loading from disk..."))
     individual_models <- readRDS(individual_model_path)
+    check_sdm_predictors(individual_models@expl.var.names)
   } else {
     log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - Step 5.1: Training individual models"))
     log_msg(
@@ -682,6 +690,7 @@ ensembal_model_path <-  file.path(base_dir, 'results/ensemble_models', paste0(sp
     log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - bestensembal_model models already exist. Loading from disk..."))
     best_ensemble_model <- readRDS(bestensembal_model_path)
     ensemble_models <- readRDS(ensembal_model_path)
+    check_sdm_predictors(ensemble_models@expl.var.names)
   } else {
 ## Set ensemble modeling options
 ensemble_options <- tryCatch({
@@ -941,14 +950,14 @@ append_species_direct <- function(species_evaluation_df, master_file_path) {
     log_msg(paste0("Batch ", batch_id, ": Species ", species_name, paste("Error in direct append:", e$message)))
 
     # Fallback
-    backup_file <- gsub("\\.csv$", paste0("_", species_name, "_backup.csv"), publication_path("WORK_ROOT", "temp"))
+    backup_file <- file.path(base_dir, "temp", paste0(species_name, "_backup.csv"))
     write.csv(species_evaluation_df, backup_file, row.names = FALSE)
     log_msg(paste("Saved species backup file:", backup_file))
   })
 }
 
 # Initialize master results file (run once at the start of your entire workflow)
-master_file <- initialize_master_results(publication_path("WORK_ROOT", "results/evaluations/comprehensive"))
+master_file <- initialize_master_results(file.path(base_dir, "results/evaluations/comprehensive"))
 
 # Extract species name from your formatted data
 # Adjust this line based on how you extract species name from formatteddata

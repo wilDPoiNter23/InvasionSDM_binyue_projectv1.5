@@ -15,6 +15,7 @@ stopifnot(cfg$seed>=0L,cfg$pilot_species>=1L,cfg$pilot_species<=814L,
   stop('External weighting is not part of the SRE-only preparation')
 helper_path<-file.path(cfg$project_root,'code/04_sdm/preparation/pseudo_absence_design.R')
 source(helper_path)
+source(file.path(cfg$project_root, 'code', '04_sdm', 'sdm_predictors.R'))
 hash_file<-pa_hash_file
 out<-cfg$output_root;receipt<-file.path(out,'preparation_receipt.json')
 inventory<-read.delim(cfg$inventory,check.names=FALSE)
@@ -35,6 +36,7 @@ if(!identical(raster_info$driverShortName,'GTiff')||length(raster_info$files)!=1
 if(!is.null(cfg$predictor_aliases))r<-apply_predictor_aliases(r,read.csv(cfg$predictor_aliases))
 stopifnot(is.lonlat(r),all(abs(res(r)-1/24)<1e-10))
 needed<-sort(unique(unlist(strsplit(pilot$environmental_predictor_vector,';',fixed=TRUE))))
+check_sdm_predictors(needed)
 available<-union(intersect(needed,names(r)),'wc2.1_2.5m_bio_1');stopifnot(all(available%in%names(r)))
 presence_inputs<-lapply(seq_len(nrow(pilot)),function(i){
  row<-pilot[i,]

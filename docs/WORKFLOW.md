@@ -7,6 +7,19 @@ Keep results and logs outside the checkout. Update a clean working tree after
 jobs using its scripts have finished; verify imported Git bundles with the
 repository layout check. Retain the frozen sources for historical runs.
 
+## Predictor policy for new SDM fits
+
+Both fitting scripts exclude `reclamation_raster` before sampling or variable
+selection. Occurrence inputs stay in WORK_ROOT/data/species_occ. New caches
+and outputs go to WORK_ROOT/no_reclamation/batch or
+WORK_ROOT/no_reclamation/five_fold. Do not copy previous fits into these paths.
+The sampling pilot and paired sensitivity workflow reject predictor designs
+that still include this layer.
+
+The archived results predate this change. Revision 64f8db5 contains the
+earlier scripts that allowed reclamation as a predictor. The new specification
+has not been fitted for those results. City analyses still use reclamation area.
+
 ## Starting from existing results
 
 For manuscript figures and tables, begin with the item in
