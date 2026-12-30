@@ -11,8 +11,10 @@ repository layout check. Retain the frozen sources for historical runs.
 
 Both fitting scripts exclude `reclamation_raster` before sampling or variable
 selection. Occurrence inputs stay in WORK_ROOT/data/species_occ. New caches
-and outputs go to WORK_ROOT/no_reclamation/batch or
-WORK_ROOT/no_reclamation/five_fold. Do not copy previous fits into these paths.
+and outputs go to WORK_ROOT/no_reclamation/sre_equal_3/batch or
+WORK_ROOT/no_reclamation/sre_equal_3/five_fold. Do not copy previous fits
+into these paths. Both entry points use three SRE sets with a 2.5% tail
+on each side of the predictor distribution. See [sampling details](pseudo_absence_preparation.md).
 The sampling pilot and paired sensitivity workflow reject predictor designs
 that still include this layer.
 
@@ -48,7 +50,7 @@ production of the upstream inputs.
 1. Prepare accepted species and city inventories with code/01_data_preparation. The taxonomic roster is distinct from the contributor list for any one suitability raster.
 2. Download and clean occurrences with code/02_occurrence_processing. Retain GBIF download identifiers and record licences. Existing cleaned tables can be used directly. Configure GBIF_DOWNLOADS and OCCURRENCE_OUTPUT; GBIF credentials belong in a private .Renviron file. GeoNames lookup requires GEONAMES_USERNAME.
 3. Align marine layers and build the predictor stack with code/03_predictors. The modelling grid is 2.5 arc minutes. Variable selection is part of the species batch script.
-4. Fit, evaluate and project species models with code/04_sdm/fit_sdm_batch.R. This implementation uses three-fold spatial partitions. The separate fit_sdm_five_fold.R supplies an alternative five-fold formulation. Their pseudo-absence and fitting settings differ; select the configuration corresponding to the models being reproduced. For matching individual models, retain their saved data, partitions and options.
+4. Fit, evaluate and project species models with code/04_sdm/fit_sdm_batch.R. This implementation uses three-fold spatial partitions. The separate fit_sdm_five_fold.R supplies an alternative five-fold formulation. Both use the same SRE sampling procedure. Their cross-validation and algorithm settings differ. For matching individual models, retain their saved data, partitions and options.
 5. Calculate multispecies suitability with code/05_invasion_suitability/aggregate_suitability.R. The supplied manuscript raster can instead be used directly. The aggregation script normalizes each species raster and uses its successful-contributor count; the deposited raster must include its contributor manifest.
 6. Use code/06_city_analysis/prepare_city_table.R for the revised city means and GAM scores. compare_reclaimed_land.R calculates revised land-zone contrasts; plot_city_zone_contrasts.R provides the original comparison/regression components. compare_city_buffers.R supplies city-background and buffer-sensitivity comparisons. Select the city/table version accompanying the figures being reproduced.
 7. Calculate the loading table with code/07_pca_sem/pca_loadings.R. Fit the SEM from the archived composite table using fit_sem.R. prepare_sem_composites.R provides the composite-construction equations; recalculating scores can change the fitted coefficients. calculate_city_effects.R uses the reported coefficients for city-level contributions.

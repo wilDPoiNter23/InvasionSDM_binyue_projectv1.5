@@ -4,7 +4,7 @@ Research code for modelling the global distribution of invasive vascular plants 
 
 The workflow links species occurrences and environmental predictors to species distribution models, multispecies suitability, city-level comparisons, PCA, SEM and scale-dependent GAMs. The environment-only sensitivity compares FULL and ENV predictions from 814 candidate taxa.
 
-New species models exclude the reclamation raster. Archived results predate this change. See the [workflow](docs/WORKFLOW.md#predictor-policy-for-new-sdm-fits) for the historical code revision and output directories.
+New SDM fits exclude the reclamation raster and use [three SRE pseudo-absence sets](docs/pseudo_absence_preparation.md). Archived results predate these changes. See the [workflow](docs/WORKFLOW.md#predictor-policy-for-new-sdm-fits) for the historical code revision and output directories.
 
 ## Contents
 

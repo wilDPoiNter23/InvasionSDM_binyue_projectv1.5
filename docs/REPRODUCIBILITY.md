@@ -39,7 +39,9 @@ The optional workbook exporter additionally needs the separately supplied
 `@oai/artifact-tool` JavaScript runtime. Its package and dependency lock are not
 distributed here. Saved CSV tables provide a portable source-data route.
 
-The fitted-model entrypoints retain their legacy pseudo-absence settings. Their
+Both SDM fitting scripts now use three SRE sets with equal numbers of
+presences and pseudo-absences. Earlier sampling settings are recorded in
+revision 09f6dc3. Archived fits retain their own sampling designs. The
 explicit `--prepare-pa` mode exits before fitting and is documented in
 [pseudo_absence_preparation](pseudo_absence_preparation.md). The original
 period/lag/residual figure entry remains the default; saved absolute-area model

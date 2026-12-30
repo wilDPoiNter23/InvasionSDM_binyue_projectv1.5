@@ -7,19 +7,26 @@ model fitting and evaluation. Manuscript methods should describe the sampling
 used for the reported fitted outputs. The separate SRE pilot does not establish
 their sampling provenance.
 
-The fitting entry points retain their historical sampling defaults:
-`fit_sdm_batch.R` uses one random set of 1,000 pseudo-absences;
-`fit_sdm_five_fold.R` uses one disk set of `min(1000, 2 * n_presence)`
-pseudo-absences at distances of 20-50 km. Their existing input reuse and fitting
-behavior is unchanged. Do not run either fitting entry point without
-`--prepare-pa` when only preparation is intended.
+## Sampling in new fits
 
-The explicit preparation mode evaluates equal-count pseudo-absences outside a
-species-specific surface range envelope (SRE), without fitting models or using
-external sampling weights. It does not replace the legacy fitting defaults or
-establish an approved production design.
+Both fitting scripts call format_equal_pa() after selecting predictors for
+each species. The helper retains one presence per complete raster cell and
+asks BIOMOD for three sets of pseudo-absences outside the surface range
+envelope. Each set has as many cells as the retained presences. The bounds
+are the 2.5th and 97.5th percentiles of each predictor at those presences.
+The seed is 42. If the requested counts cannot be drawn, fitting stops for
+that species. The random background used to screen predictors does not
+supply the training pseudo-absences. Cross-validation is configured separately.
 
-## Preparation settings
+Revision 09f6dc3 used one random set of 1,000 cells for the batch workflow
+and one disk set of min(1000, 2 * n_presence) at 20 to 50 km for the alternative
+workflow. Consult the saved sampling tables for historical results. New runs
+use separate directories under WORK_ROOT/no_reclamation/sre_equal_3.
+
+The optional --prepare-pa pilot exits before fitting. It uses a fixed sample
+of candidate cells. New fits draw directly from the selected predictor rasters.
+
+## Pilot settings
 
 - Determine the SRE from stored species-specific predictor names and processed
   occurrence files.
@@ -31,11 +38,8 @@ establish an approved production design.
 - Record the configured seed, predictor names, presence counts and settings.
 - Mark a species unprepared if the requested count cannot be drawn.
 
-The standalone `format_equal_pa()` helper uses BIOMOD's `PA.strategy = 'sre'`
-and `PA.sre.quant = 0.025` interface with three
-equal-count sets across a supplied raster domain. It is not called by either
-legacy fitting workflow. The pilot runner uses the fixed candidate sample
-described below. No prepared design is automatically used for model fitting.
+The fitting helper uses BIOMOD with PA.strategy = 'sre', PA.sre.quant = 0.025
+and PA.nb.rep = 3. It does not import the pilot's precomputed draws.
 
 ## Preparation without fitting
 

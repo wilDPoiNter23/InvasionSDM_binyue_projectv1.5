@@ -13,6 +13,7 @@ if (length(preparation_args) > 0 && preparation_args[1] == "--prepare-pa") {
 }
 source(file.path(Sys.getenv("INVASIONSDM_PROJECT_ROOT", "."), "config", "bootstrap.R"))
 source(file.path(project, "code", "04_sdm", "sdm_predictors.R"))
+source(file.path(project, "code", "04_sdm", "preparation", "pseudo_absence_design.R"))
 # ============================================================================
 # 1000 records and EMmean only
 # ============================================================================
@@ -38,7 +39,7 @@ library(spThin)
 # Occurrences remain shared. Keep caches and outputs separate from earlier fits.
 work_root <- normalizePath(publication_path("WORK_ROOT"), mustWork = TRUE)
 config <- list(
-  base_dir = file.path(work_root, "no_reclamation", "five_fold"),
+  base_dir = file.path(work_root, "no_reclamation", "sre_equal_3", "five_fold"),
   save_intermediate = TRUE,
   cleanup_temp = TRUE
 )
@@ -244,26 +245,17 @@ process_environmental_vars <- function(species_name, resp_xy, full_stack, base_d
 
   log_msg("Processing environmental variables for", species_name)
 
-  # Generate pseudo-absence points
-  n_pseudo <- min(1000, nrow(resp_xy) * 2)  # Adaptive pseudo-absence count
+  # Background points for predictor screening only. Training uses SRE below.
+  n_background <- min(1000, nrow(resp_xy) * 2)
 
-  pseudo_absence <- tryCatch({
-    terra::spatSample(full_stack[[1]], size = n_pseudo, method = "random", na.rm = TRUE, xy = TRUE)
-  }, error = function(e) {
-    log_msg("Error generating pseudo-absence points:", e$message)
-    return(NULL)
-  })
+  background <- as.data.frame(terra::spatSample(
+    full_stack[[1]], size = n_background, method = "random",
+    na.rm = TRUE, xy = TRUE, values = FALSE
+  ))
 
-  if (is.null(pseudo_absence)) {
-    stop("Failed to generate pseudo-absence points for ", species_name)
-  }
-
-  names(pseudo_absence) <- c("x", "y")
-
-  # Combine presence + pseudo-absence
   all_points <- rbind(
     data.frame(x = resp_xy$x, y = resp_xy$y, type = "presence"),
-    data.frame(x = pseudo_absence$x, y = pseudo_absence$y, type = "pseudoabsence")
+    data.frame(x = background$x, y = background$y, type = "background")
   )
 
   # Extract environmental values
@@ -482,22 +474,14 @@ for (i in seq_along(current_species)) {
     check_sdm_predictors(names(env_stack_final))
 
     # Step 4: Format data for BIOMOD2
-    log_msg("Formatting data for BIOMOD2 for", species_name)
+    log_msg("Formatting three SRE pseudo-absence sets for", species_name)
     formatted_data <- tryCatch({
-      BIOMOD_FormatingData(
-        resp.var = resp_var,
-        expl.var = env_stack_final,
-        resp.xy = resp_xy,
-        resp.name = species_name,
-        PA.nb.rep = 1,
-        PA.nb.absences = min(1000, nrow(resp_xy) * 2),
-        PA.strategy = "disk",
-        PA.dist.min = 20000, # 20 km
-        PA.dist.max = 50000,
-        na.rm = TRUE
+      format_equal_pa(
+        resp_xy = resp_xy, predictors = env_stack_final, species = species_name,
+        output_directory = getwd(), seed = 42L
       )
     }, error = function(e) {
-      log_msg("Error in BIOMOD_FormatingData for", species_name, ":", e$message)
+      log_msg("Error preparing SRE pseudo-absences for", species_name, ":", e$message)
       return(NULL)
     })
 

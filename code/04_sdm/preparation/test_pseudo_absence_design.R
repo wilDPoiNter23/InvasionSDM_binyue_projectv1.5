@@ -45,6 +45,17 @@ stopifnot(inherits(try(verify_pa_artifacts(root,changed,files),silent=TRUE),'try
  inherits(try(pa_artifact_hashes(root,'../pseudo_absence_design.R'),silent=TRUE),'try-error'))
 cat('PASS: receipt round trip, changed or missing artifact detection and relative-path checks.\n')
 
+# Verify that the production entry points use this helper and a new cache.
+for (script in c("fit_sdm_batch.R", "fit_sdm_five_fold.R")) {
+  path <- file.path("code", "04_sdm", script)
+  code <- parse(file = path, encoding = "UTF-8", keep.source = TRUE)
+  tokens <- getParseData(code)
+  calls <- tokens$text[tokens$token == "SYMBOL_FUNCTION_CALL"]
+  stopifnot(sum(calls == "format_equal_pa") == 1L, !"BIOMOD_FormatingData" %in% calls,
+            "sre_equal_3" %in% gsub('"', '', tokens$text[tokens$token == "STR_CONST"], fixed = TRUE))
+}
+cat('PASS: both fitting scripts use the shared SRE formatter and isolated caches.\n')
+
 # The unit-only mode avoids loading optional BIOMOD dependencies.
 if('--unit-only'%in%commandArgs(TRUE))quit(save='no',status=0)
 # Exercise real BIOMOD formatting only; no fitting functions are called.
@@ -55,6 +66,10 @@ presence<-as.vector(outer(45:50,45:49,function(a,b)(a-1)*100+b))
 work<-Sys.getenv('INVASIONSDM_PA_TEST_ROOT',unset=tempdir())
 dir.create(work,recursive=TRUE,showWarnings=FALSE)
 f<-format_equal_pa(xy[c(presence,presence[1]),],r,'test_sre_equal',output_directory=work,seed=11)
+f <- unserialize(serialize(f, NULL))
+spec <- attr(f, "sampling_spec", exact = TRUE)
+stopifnot(identical(f@PA.strategy, "sre"), identical(spec$replicates, 3L),
+          identical(spec$sre_quantile, 0.025), identical(spec$predictors, names(r)))
 is_pres<-!is.na(f@data.species)&f@data.species==1
 stopifnot(sum(is_pres)==length(presence),all(colSums(f@PA.table[!is_pres,,drop=FALSE])==length(presence)),
  ncol(f@PA.table)==3,all(f@PA.table[is_pres,]),attr(f,'sampling_spec')$method=='sre_equal')

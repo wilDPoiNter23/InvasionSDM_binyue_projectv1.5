@@ -14,6 +14,7 @@ if (length(preparation_args) > 0 && preparation_args[1] == "--prepare-pa") {
 
 source(file.path(Sys.getenv("INVASIONSDM_PROJECT_ROOT", "."), "config", "bootstrap.R"))
 source(file.path(project, "code", "04_sdm", "sdm_predictors.R"))
+source(file.path(project, "code", "04_sdm", "preparation", "pseudo_absence_design.R"))
 # ============================================================================
 # Batch Species Distribution Modeling for 800+ Species
 # Optimized for High Performance Computing
@@ -41,7 +42,7 @@ library(ENMeval)
 # Occurrences remain shared. Keep caches and outputs separate from earlier fits.
 work_root <- normalizePath(publication_path("WORK_ROOT"), mustWork = TRUE)
 config <- list(
-  base_dir = file.path(work_root, "no_reclamation", "batch"),
+  base_dir = file.path(work_root, "no_reclamation", "sre_equal_3", "batch"),
   save_intermediate = TRUE,
   cleanup_temp = TRUE
 )
@@ -291,8 +292,8 @@ tryCatch({
 })
 
 # Step 3: Correlation analysis among predictors at species locations
-# Generate pseudo-absence points
-log_msg(paste0("Batch ", batch_id, ": Species ", species_name,"Generating pseudo-absence points..."))
+# Background points for predictor screening only. Training uses SRE below.
+log_msg(paste0("Batch ", batch_id, ": Species ", species_name,"Screening predictors..."))
 
 env_final_path <- file.path(base_dir,"data/environmental", paste0(species_name, "_env_stack_final.rds"))
 
@@ -306,18 +307,19 @@ if (file.exists(env_final_path)) {
 
 # Start each species from the same eligible layers before filtering.
 full_stack <- predictor_stack
-n_pseudo <- 1000
-pseudo_absence <- spatSample(full_stack[[1]], size = n_pseudo, method = "random", na.rm = TRUE, xy = TRUE)
-colnames(pseudo_absence) <- c("x", "y")
+n_background <- 1000
+background <- as.data.frame(terra::spatSample(
+  full_stack[[1]], size = n_background, method = "random",
+  na.rm = TRUE, xy = TRUE, values = FALSE
+))
 
-# # Combine presence + pseudo-absence
 all_points <- rbind(
   data.frame(x = resp_xy$decimalLongitude, y = resp_xy$decimalLatitude, type = "presence"),
-  data.frame(x = pseudo_absence$x, y = pseudo_absence$y, type = "pseudoabsence")
+  data.frame(x = background$x, y = background$y, type = "background")
 )
 
 # # Extract environmental values
-log_msg(paste0("Batch ", batch_id, ": Species ", species_name,"Extracting environmental values at presence + pseudo-absence points..."))
+log_msg(paste0("Batch ", batch_id, ": Species ", species_name,"Extracting environmental values at presence and background points..."))
 env_vals <- terra::extract(full_stack, all_points[, c("x", "y")])
 env_df   <- as.data.frame(env_vals)[, -1]    # drop ID column
 priority_vars <- c("VIIRS_2023_2.5min","GDP2020_2.5min", "BUILT_S_E2025_2.5min", "Pop2020_2.5min")
@@ -471,6 +473,17 @@ formatted_data_path <- file.path(base_dir, "data/species_formatted", paste0(spec
 if (file.exists(formatted_data_path)) {
   log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - formatted data already exist. Skipping generating."))
   formatted_data <- readRDS(formatted_data_path)
+  spec <- attr(formatted_data, "sampling_spec", exact = TRUE)
+  if (!identical(spec$method, "sre_equal") || !identical(spec$replicates, 3L) ||
+      !identical(spec$sre_quantile, 0.025) || !identical(spec$predictors, names(env_stack_final)) ||
+      !identical(formatted_data@PA.strategy, "sre") || ncol(formatted_data@PA.table) != 3L) {
+    stop("Cached pseudo-absence design differs from the current SRE settings: ", species_name)
+  }
+  present <- !is.na(formatted_data@data.species) & formatted_data@data.species == 1
+  if (!any(present) || !all(formatted_data@PA.table[present, , drop = FALSE]) ||
+      any(colSums(formatted_data@PA.table[!present, , drop = FALSE]) != sum(present))) {
+    stop("Cached pseudo-absence sets do not match the presence count: ", species_name)
+  }
 } else {
   log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - generating formatted data..."))
 resp_xy <- filter_result$resp_xy
@@ -509,29 +522,15 @@ resp_var <- validated$resp_var
 resp_xy  <- validated$resp_xy
 
 formatted_data <- tryCatch({
-  # if (file.exists(formatted_data_path)) {
-  #   log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - Formatted data already exists. Loading from disk..."))
-  #   readRDS(formatted_data_path)
-  # } else {
-    log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - Formatting data for BIOMOD2..."))
-
-    formatted_data <- BIOMOD_FormatingData(
-      resp.var = resp_var,
-      expl.var = env_stack_final,
-      resp.xy = resp_xy,
-      resp.name = species_name,
-      PA.nb.rep = 1,
-      PA.nb.absences = 1000,
-      PA.strategy = "random",
-      # PA.dist.min = 20000,
-      # PA.dist.max = 50000,
-      na.rm = TRUE
+    log_msg("Formatting three SRE pseudo-absence sets for", species_name)
+    formatted_data <- format_equal_pa(
+      resp_xy = resp_xy, predictors = env_stack_final, species = species_name,
+      output_directory = getwd(), seed = 42L
     )
 
     saveRDS(formatted_data, file = formatted_data_path)
     log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - Data formatted and saved."))
     formatted_data
-  # }
 }, error = function(e) {
   log_msg(paste0("Batch ", batch_id, ": Species ", species_name, " - Error in formatting or loading data: ", e$message))
   stop(e)
