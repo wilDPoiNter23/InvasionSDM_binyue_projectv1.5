@@ -60,7 +60,10 @@ by `verify_absolute_area_models.R`.
 Eleven paired-sensitivity production files retain the bytes preserved in the
 source archive, as checked on 2026-10-13. Their SHA-256 values are recorded in
 [archived_source_checksums.csv](../metadata/archived_source_checksums.csv).
-They cover input freezing and validation, species fitting, shared-denominator
+The archived species fitting script is stored as
+[plain text](../metadata/archived_sources/fit_species.R.txt) so its original
+checksum can be verified independently of the current fitting entry point.
+The files cover input freezing and validation, species fitting, shared-denominator
 aggregation, sampled-cell checks, raster/city comparisons, attrition, city
 associations and submission templates.
 
@@ -119,7 +122,7 @@ preprocessing specification.
 
 Release requirements include dataset editions, GBIF download identifiers,
 redistribution permissions, a deposit identifier and a compatible R/package
-environment. See [DATA](DATA.md) and the [deposit plan](../zenodo/README.md).
+environment. See [data requirements and package completion](DATA.md#package-completion).
 The code licence and locked environment are still pending. Static checks cover
 source structure and syntax; release preparation also requires real-input
 numerical verification and resolution of the listed data and rights requirements.

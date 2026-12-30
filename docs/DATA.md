@@ -1,6 +1,6 @@
 # Data and variable definitions
 
-The Zenodo package is being prepared. Until a deposit identifier is available, zenodo/zenodo_manifest.csv records the proposed assets and filenames. Standard source datasets should be obtained from their providers rather than duplicated in the package.
+The external inputs and release requirements are listed below. Standard source datasets should be obtained from their providers rather than duplicated in the package.
 
 ## External inputs
 

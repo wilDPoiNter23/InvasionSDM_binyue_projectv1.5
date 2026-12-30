@@ -2,7 +2,9 @@
 
 Research code for modelling the global distribution of invasive vascular plants and examining predicted suitability across coastal reclamation and urban environmental gradients.
 
-The workflow links species occurrences and environmental predictors to species distribution models, multispecies suitability, city-level comparisons, PCA, SEM and scale-dependent GAMs. The environment-only sensitivity compares  FULL and ENV predictions, from 814 candidate taxa.
+The workflow links species occurrences and environmental predictors to species distribution models, multispecies suitability, city-level comparisons, PCA, SEM and scale-dependent GAMs. The environment-only sensitivity compares FULL and ENV predictions from 814 candidate taxa.
+
+New species models exclude the reclamation raster. Archived results predate this change. See the [workflow](docs/WORKFLOW.md#predictor-policy-for-new-sdm-fits) for the historical code revision and output directories.
 
 ## Contents
 
@@ -21,13 +23,12 @@ The workflow links species occurrences and environmental predictors to species d
 | config | External data and output paths |
 | metadata | Species roster, predictors and city-variable definitions |
 | docs | Workflow, data requirements and manuscript correspondence |
-| zenodo | Data-package plan and asset manifest |
 
 ## Start
 
 Read [WORKFLOW](docs/WORKFLOW.md), obtain the files described in [DATA](docs/DATA.md), and copy config/config.example.R to config/config.local.R. Set the external data and output paths. Run scripts from the repository root. Downstream analyses can start from existing city tables and suitability rasters; species model fitting requires substantially more computation.
 
-[METHODS_CODE_MAP](docs/METHODS_CODE_MAP.md) identifies the scripts for the manuscript analyses and figure components. The [data-package plan](zenodo/README.md) lists files intended for Zenodo; the deposit has not yet been published. Large inputs, fitted models and rasters are not stored in Git.
+[METHODS_CODE_MAP](docs/METHODS_CODE_MAP.md) identifies the scripts for the manuscript analyses and figure components. [Data requirements](docs/DATA.md) lists the external inputs. Large inputs, fitted models and rasters are not stored in Git.
 
 ## Interpretation and reproduction
 

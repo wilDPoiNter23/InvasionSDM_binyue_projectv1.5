@@ -8,3 +8,5 @@
 *.py text eol=lf
 # Preserve original bytes for the archived source checksum.
 code/10_sensitivity/environment_only/compare_attrition.py -text
+
+metadata/archived_sources/fit_species.R.txt -text

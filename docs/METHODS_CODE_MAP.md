@@ -21,26 +21,26 @@ panels and conceptual diagrams also use spatial or artwork assets for assembly.
 | Item | Analysis or component scripts | Inputs |
 | --- | --- | --- |
 | Fig. S1: workflow | `docs/WORKFLOW.md` | Workflow stages and diagram layout. |
-| Fig. S2: SDM performance | `code/09_figures/model_performance.R`; `code/09_figures/render_candidate_model_validation.R`; `code/09_figures/render_foldmatched_ensemble_validation.R` | `MODEL_EVALUATIONS` / `SELECTED_MODEL_EVALUATIONS`; candidate scores and species summary; or the ensemble manifest and per-species fold tables. |
-| Fig. S3: reclaimed/non-reclaimed contrasts | `code/06_city_analysis/compare_reclaimed_land.R`; `code/06_city_analysis/plot_city_zone_contrasts.R` | Response raster, city/reclamation boundaries and land-zone summaries. |
-| Fig. S4: reclamation cohorts | `code/10_sensitivity/optional_exploratory/coastal_period_association.R`; `code/09_figures/render_coastal_history_figures.R` | Saved cohort estimates and `source_manifest.csv`. Renderer selection: `formation_cohorts`. |
-| Fig. S5: reclamation land use | `code/10_sensitivity/optional_exploratory/coastal_bayes_report.R`; `code/09_figures/render_species_richness_panels.R` | Saved FULL/ENV contrasts, prediction grids, zone tables and model-input data frames. Renderer selection: `land_use`. |
-| Fig. S6: buffer sensitivity | `code/06_city_analysis/compare_city_buffers.R` | Response raster, city boundaries and comparisons at each buffer width. |
+| Fig. S2: city selection | `code/10_sensitivity/sampling_selection/compare_ghsl_selection.R`; `code/09_figures/render_ghsl_selection.R` | GHSL crosswalk, unit covariates, coverage, occurrence counts and saved comparison tables; see [city selection](ghsl_sample_selection.md). |
+| Fig. S3: predictor correlations | `code/03_predictors/calculate_correlations.R`; `code/09_figures/predictor_correlations.R` | Predictor stack and `PREDICTOR_CORRELATIONS`. |
+| Fig. S4: SDM performance | `code/09_figures/model_performance.R`; `code/09_figures/render_candidate_model_validation.R`; `code/09_figures/render_foldmatched_ensemble_validation.R` | `MODEL_EVALUATIONS` / `SELECTED_MODEL_EVALUATIONS`; candidate scores and species summary; or the ensemble manifest and per-species fold tables. |
+| Fig. S5: weights and importance | `code/09_figures/model_performance.R`; `code/09_figures/predictor_importance.R` | Evaluation summaries, `PREDICTOR_IMPORTANCE` and predictor rasters. |
+| Fig. S6: threshold sensitivity | `code/09_figures/render_reclaimed_land_responses.R` | `curves.csv`, `effect.csv` and `continuous_city_inputs.csv`, with response-group and threshold labels. Uses JSON configuration. |
 | Fig. S7: sensitivity pathways | `code/10_sensitivity/environment_only/run_city_component_inputs.R`; `code/09_figures/render_pathway_scale_figures.R` | Saved component effects, edges, support and intervals. Renderer selection: `S14` (the script's output identifier). |
-| Fig. S8: urban activity | `code/10_sensitivity/optional_exploratory/reclamation_human_associations.R`; `code/09_figures/render_revision_synthesis.R` | Saved human-activity association tables and JSON configuration. Renderer selection: `human_activity`. |
-| Fig. S9: recorded richness | `code/10_sensitivity/optional_exploratory/observed_richness_association.R`; `code/09_figures/render_species_richness_panels.R` | Common-window observations, count-model coefficients, dispersion, fitted values and continental residuals/tests. |
-| Fig. S10: suitable-area pathways | `code/10_sensitivity/optional_exploratory/paired_response_sem.R`; `code/09_figures/render_suitable_area_pathways.R` | Saved `effects.csv`, `edges.csv`, `draws.csv`, `support.csv` and `verification.json`. Arguments: model directory and figure directory. |
-| Fig. S11: univariate associations | `code/06_city_analysis/plot_city_zone_contrasts.R`; `code/06_city_analysis/compare_reclaimed_land.R` | City/land-zone table, city area, reclamation extent/intensity and suitability summaries. |
-| Fig. S12: partial/conditional effects | `code/08_gam/scale_dependence.R` | City PCA/GAM table and selected partial-effect/conditional-curve exports. |
-| Fig. S13: FULL/ENV habitat comparisons | `code/09_figures/render_city_reclaimed_full_env_sensitivity.R` | Saved FULL/ENV mean, fraction and area models, common profiles from the Fig. 4d-e renderer, and `reclaimed_land_response_contrasts.csv`. |
-| Fig. S14: mechanistic typologies | `code/09_figures/regional_effects.R`; `code/09_figures/city_effects.R` | City table with region, suitability, direct/indirect/total contributions and dependency fields. |
-| Fig. S15: city selection | `code/10_sensitivity/sampling_selection/compare_ghsl_selection.R`; `code/09_figures/render_ghsl_selection.R` | GHSL crosswalk, unit covariates, coverage, occurrence counts and saved comparison tables; see [city selection](ghsl_sample_selection.md). |
-| Fig. S16: predictor correlations | `code/03_predictors/calculate_correlations.R`; `code/09_figures/predictor_correlations.R` | Predictor stack and `PREDICTOR_CORRELATIONS`. |
-| Fig. S17: weights and importance | `code/09_figures/model_performance.R`; `code/09_figures/predictor_importance.R` | Evaluation summaries, `PREDICTOR_IMPORTANCE` and predictor rasters. |
-| Fig. S18: threshold sensitivity | `code/09_figures/render_reclaimed_land_responses.R` | `curves.csv`, `effect.csv` and `continuous_city_inputs.csv`, with response-group and threshold labels. Uses JSON configuration. |
-| Fig. S19: reclamation maps | `code/09_figures/render_study_area_reclamation.R` | City boundaries/locations, reclamation polygons, land-use attributes and mapped year classes. Uses JSON configuration. |
-| Fig. S20: GAM diagnostics | `code/08_gam/scale_dependence.R` | Selected GAM's model frame and diagnostic outputs. |
-| Fig. S21: spatial correlogram | `code/10_sensitivity/spatial_diagnostics.R` | City PCA/GAM table, coordinates, residuals and distance-bin/permutation settings. |
+| Fig. S8: GAM diagnostics | `code/08_gam/scale_dependence.R` | Selected GAM's model frame and diagnostic outputs. |
+| Fig. S9: spatial correlogram | `code/10_sensitivity/spatial_diagnostics.R` | City PCA/GAM table, coordinates, residuals and distance-bin/permutation settings. |
+| Fig. S10: reclamation maps | `code/09_figures/render_study_area_reclamation.R` | City boundaries/locations, reclamation polygons, land-use attributes and mapped year classes. Uses JSON configuration. |
+| Fig. S11: urban activity | `code/10_sensitivity/optional_exploratory/reclamation_human_associations.R`; `code/09_figures/render_revision_synthesis.R` | Saved human-activity association tables and JSON configuration. Renderer selection: `human_activity`. |
+| Fig. S12: recorded richness | `code/10_sensitivity/optional_exploratory/observed_richness_association.R`; `code/09_figures/render_species_richness_panels.R` | Common-window observations, count-model coefficients, dispersion, fitted values and continental residuals/tests. |
+| Fig. S13: suitable-area pathways | `code/10_sensitivity/optional_exploratory/paired_response_sem.R`; `code/09_figures/render_suitable_area_pathways.R` | Saved `effects.csv`, `edges.csv`, `draws.csv`, `support.csv` and `verification.json`. Arguments: model directory and figure directory. |
+| Fig. S14: reclaimed/non-reclaimed contrasts | `code/06_city_analysis/compare_reclaimed_land.R`; `code/06_city_analysis/plot_city_zone_contrasts.R` | Response raster, city/reclamation boundaries and land-zone summaries. |
+| Fig. S15: reclamation cohorts | `code/10_sensitivity/optional_exploratory/coastal_period_association.R`; `code/09_figures/render_coastal_history_figures.R` | Saved cohort estimates and `source_manifest.csv`. Renderer selection: `formation_cohorts`. |
+| Fig. S16: reclamation land use | `code/10_sensitivity/optional_exploratory/coastal_bayes_report.R`; `code/09_figures/render_species_richness_panels.R` | Saved FULL/ENV contrasts, prediction grids, zone tables and model-input data frames. Renderer selection: `land_use`. |
+| Fig. S17: buffer sensitivity | `code/06_city_analysis/compare_city_buffers.R` | Response raster, city boundaries and comparisons at each buffer width. |
+| Fig. S18: univariate associations | `code/06_city_analysis/plot_city_zone_contrasts.R`; `code/06_city_analysis/compare_reclaimed_land.R` | City/land-zone table, city area, reclamation extent/intensity and suitability summaries. |
+| Fig. S19: partial/conditional effects | `code/08_gam/scale_dependence.R` | City PCA/GAM table and selected partial-effect/conditional-curve exports. |
+| Fig. S20: FULL/ENV habitat comparisons | `code/09_figures/render_city_reclaimed_full_env_sensitivity.R` | Saved mean, fraction and area models for species common to FULL and ENV, common profiles from the Fig. 4d-e renderer, and `reclaimed_land_response_contrasts.csv`. |
+| Fig. S21: city groups and reclamation scores | `code/09_figures/regional_effects.R`; `code/09_figures/city_effects.R` | City table with region, suitability, direct/indirect/total contributions and dependency fields. |
 
 ## Supplementary tables
 
@@ -48,19 +48,19 @@ panels and conceptual diagrams also use spatial or artwork assets for assembly.
 | --- | --- | --- |
 | Table S1: predictors | `metadata/predictor_list.csv`; `docs/DATA.md` | Dataset metadata and the model predictor-layer manifest. |
 | Table S2: 108 cities | `code/01_data_preparation/prepare_reclamation_cities.R` | City inventory, coordinates, regions, reclamation areas and occurrence/richness fields. |
-| Table S3: hierarchical contrasts | `code/10_sensitivity/optional_exploratory/coastal_bayes_report.R`; `code/09_figures/render_species_richness_panels.R` | Saved FULL/ENV Bayesian contrast tables. |
-| Table S4: city/background statistics | `code/06_city_analysis/compare_city_buffers.R` | City/background values and group summaries. |
-| Table S5: SEM coefficients | `code/07_pca_sem/fit_sem.R` | Archived composites and `sem_coefficients.csv`. |
-| Table S6: ENV suitability pathways | `code/10_sensitivity/environment_only/run_city_component_inputs.R` | Saved continuous component effects/support and `continuous_component_sem.csv`. |
-| Table S7: observed-richness pathways | `code/10_sensitivity/optional_exploratory/paired_response_sem.R`; `code/09_figures/render_species_richness_panels.R` | Observed-component effects/support and `OBSERVED_M0` rows of `T12_observed_component_sem.csv`. |
-| Table S8: suitable-area pathways | `code/10_sensitivity/optional_exploratory/paired_response_sem.R`; `code/09_figures/render_suitable_area_pathways.R` | Saved threshold-specific component exports and `suitable_area_pathway_sensitivity_statistics.csv`. |
-| Table S9: GAM alternatives | `code/08_gam/scale_dependence.R` | City PCA/GAM table and model-comparison exports. |
-| Table S10: GAM smooth terms | `code/08_gam/scale_dependence.R` | Selected GAM and its smooth-term summary. |
-| Table S11: reclaimed responses | `code/10_sensitivity/environment_only/fit_reclaimed_mean_relationships.R`; `code/09_figures/render_reclaimed_land_responses.R` | Saved response models, curves and `reclaimed_land_response_contrasts.csv`. |
-| Table S12: continental contributions | `code/09_figures/regional_effects.R` | City-effect table, continental summaries and pairwise comparisons. |
-| Table S13: joint quartiles | `code/07_pca_sem/calculate_city_effects.R` | City suitability, absolute net contributions, quartile definitions, city memberships and the cross-tab source table. |
-| Table S14: PCA loadings | `code/07_pca_sem/pca_loadings.R` | `PCA_LOADING_INPUT` and archived loading output; see [model definitions](REPRODUCIBILITY.md#model-definitions). |
-| Table S15: spatial-bin sensitivity | `code/10_sensitivity/spatial_diagnostics.R` | GAM model frame, coordinates and `m_scale_B_bin_sensitivity.csv`. |
+| Table S3: SEM coefficients | `code/07_pca_sem/fit_sem.R` | Archived composites and `sem_coefficients.csv`. |
+| Table S4: ENV suitability pathways | `code/10_sensitivity/environment_only/run_city_component_inputs.R` | Saved continuous component effects/support and `continuous_component_sem.csv`. |
+| Table S5: GAM alternatives | `code/08_gam/scale_dependence.R` | City PCA/GAM table and model-comparison exports. |
+| Table S6: PCA loadings | `code/07_pca_sem/pca_loadings.R` | `PCA_LOADING_INPUT` and archived loading output; see [model definitions](REPRODUCIBILITY.md#model-definitions). |
+| Table S7: GAM smooth terms | `code/08_gam/scale_dependence.R` | Use TableS1b_m_scale_B_term_summary.csv for the Fig. 4 model. The alternative specification with log city area and a geomorphic component has a separate summary (te_interaction__reduced_summary.txt). |
+| Table S8: spatial-bin sensitivity | `code/10_sensitivity/spatial_diagnostics.R` | GAM model frame, coordinates and `m_scale_B_bin_sensitivity.csv`. |
+| Table S9: reclaimed responses | `code/10_sensitivity/environment_only/fit_reclaimed_mean_relationships.R`; `code/09_figures/render_reclaimed_land_responses.R` | Saved response models, curves and `reclaimed_land_response_contrasts.csv`. |
+| Table S10: observed-richness pathways | `code/10_sensitivity/optional_exploratory/paired_response_sem.R`; `code/09_figures/render_species_richness_panels.R` | Observed-component effects/support and `OBSERVED_M0` rows of `T12_observed_component_sem.csv`. |
+| Table S11: suitable-area pathways | `code/10_sensitivity/optional_exploratory/paired_response_sem.R`; `code/09_figures/render_suitable_area_pathways.R` | Saved threshold-specific component exports and `suitable_area_pathway_sensitivity_statistics.csv`. |
+| Table S12: hierarchical contrasts | `code/10_sensitivity/optional_exploratory/coastal_bayes_report.R`; `code/09_figures/render_species_richness_panels.R` | Saved FULL/ENV Bayesian contrast tables. |
+| Table S13: city/background statistics | `code/06_city_analysis/compare_city_buffers.R` | City/background values and group summaries. |
+| Table S14: continental contributions | `code/09_figures/regional_effects.R` | City-effect table, continental summaries and pairwise comparisons. |
+| Table S15: joint quartiles | `code/07_pca_sem/calculate_city_effects.R` | City suitability, absolute net contributions, quartile definitions, city memberships and the cross-tab source table. |
 
 ## Running the components
 
